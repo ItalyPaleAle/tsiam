@@ -271,7 +271,7 @@ func TestHandleGetJWKS(t *testing.T) {
 }
 
 func TestHandleGetOpenIDConfiguration(t *testing.T) {
-	algorithms := []string{"RS256", "ES256", "ES384", "ES512", "EdDSA"}
+	algorithms := []string{"RS256", "ES256", "ES384", "ES512", "EdDSA", "ML-DSA-44", "ML-DSA-65", "ML-DSA-87"}
 	for _, algorithm := range algorithms {
 		t.Run(algorithm, func(t *testing.T) {
 			s := newDiscoveryServer(t, algorithm)

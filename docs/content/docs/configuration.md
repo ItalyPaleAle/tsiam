@@ -28,7 +28,7 @@ tokens:
 
 signingKey:
   storage: file
-  algorithm: ES256
+  algorithm: RS256
   file:
     storagePath: /var/lib/tsiam/signing-key.json
 
@@ -121,11 +121,13 @@ If tsiam itself runs in a cloud environment that provides OIDC tokens (e.g., AWS
 | Option | Type | Default | Description |
 | --- | --- | --- | --- |
 | `signingKey.storage` | string | `"file"` | Storage backend: `file`, `memory`, `AzureKeyVaultKeys`, `AzureKeyVaultSecrets` |
-| `signingKey.algorithm` | string | `"ES256"` | Signing algorithm: `RS256`, `ES256`, `ES384`, `ES512`, `EdDSA` |
+| `signingKey.algorithm` | string | `"RS256"` | Algorithm for new keys. Supported values are `RS256`, `ES256`, `ES384`, `ES512`, `EdDSA`, `ML-DSA-44`, `ML-DSA-65`, and `ML-DSA-87` |
 
-> Microsoft Entra ID only accepts tokens signed with `RS256`. AWS and Google Cloud also accept `ES256`.
+New `RS256` keys use 3072-bit RSA. Use `RS256` for Microsoft Entra ID and any relying party that requires it. AWS and Google Cloud also accept `ES256`.
 
-> ⚠️ Note: Changing `signingKey.algorithm` does not replace an existing key. To switch algorithms, delete the stored key and restart tsiam.
+ML-DSA is opt-in and uses the [RFC 9964](https://www.rfc-editor.org/rfc/rfc9964.html) JOSE format. Before enabling it for a deployment, verify that each relying party accepts the ML-DSA JWTs and the corresponding JWKS.
+
+On upgrade, a persisted key stays active, including any existing 2048-bit RSA key. To generate a key with the configured algorithm, point the storage backend to an unused location and restart tsiam.
 
 **File storage** (`signingKey.storage: file`):
 

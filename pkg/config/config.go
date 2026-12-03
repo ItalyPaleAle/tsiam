@@ -185,9 +185,9 @@ type ConfigSigningKey struct {
 	Storage string `yaml:"storage"`
 
 	// Signing algorithm to use.
-	// Supported values: RS256, ES256, ES384, ES512, EdDSA.
-	// Changing this does not replace an existing key.
-	// +default "ES256"
+	// Supported values: RS256 (3072-bit RSA for new keys), ES256, ES384, ES512, EdDSA, ML-DSA-44, ML-DSA-65, ML-DSA-87.
+	// Existing keys continue to use their stored algorithm.
+	// +default "RS256"
 	Algorithm string `yaml:"algorithm"`
 
 	// Curve for EdDSA algorithm.
@@ -364,7 +364,7 @@ func (c *Config) Validate(logger *slog.Logger) error {
 
 	// Signing key algorithm
 	switch c.SigningKey.Algorithm {
-	case "RS256", "ES256", "ES384", "ES512":
+	case "RS256", "ES256", "ES384", "ES512", "ML-DSA-44", "ML-DSA-65", "ML-DSA-87":
 		if c.SigningKey.Curve != "" {
 			return errors.New("configuration option 'signingKey.curve' is only supported when 'signingKey.algorithm' is 'EdDSA'")
 		}
@@ -379,7 +379,7 @@ func (c *Config) Validate(logger *slog.Logger) error {
 			return errors.New("configuration option 'signingKey.curve' is not valid - only allowed value is 'Ed25519'")
 		}
 	default:
-		return errors.New("configuration option 'signingKey.algorithm' is not valid - allowed values: 'RS256', 'ES256', 'ES384', 'ES512', 'EdDSA'")
+		return errors.New("configuration option 'signingKey.algorithm' is not valid - allowed values: 'RS256', 'ES256', 'ES384', 'ES512', 'EdDSA', 'ML-DSA-44', 'ML-DSA-65', 'ML-DSA-87'")
 	}
 
 	// Keys storage

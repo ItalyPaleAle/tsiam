@@ -41,8 +41,8 @@ signingKey:
   # Storage backend:
   # "file", "memory", "AzureKeyVaultKeys", or "AzureKeyVaultSecrets"
   storage: file
-  # Signing algorithm: RS256, ES256, ES384, ES512, or EdDSA
-  algorithm: ES256
+  # RS256 uses a 3072-bit RSA key on a fresh install
+  algorithm: RS256
   # File storage settings (when storage: file)
   file:
     storagePath: /var/lib/tsiam/signing-key.json

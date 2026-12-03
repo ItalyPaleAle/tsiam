@@ -37,7 +37,7 @@ func getKey(ctx context.Context) (jwk.Key, error) {
 
 	keyAlgorithm := jwks.KeyAlgorithm(key)
 	if keyAlgorithm != cfg.SigningKey.Algorithm {
-		slog.WarnContext(ctx, "Stored signing key doesn't use the algorithm set in 'signingKey.algorithm', so tokens are signed with the stored key's algorithm - to switch, delete the stored key and restart tsiam",
+		slog.WarnContext(ctx, "Signing with the stored key's algorithm because it differs from 'signingKey.algorithm'",
 			slog.String("keyAlgorithm", keyAlgorithm),
 			slog.String("configuredAlgorithm", cfg.SigningKey.Algorithm),
 		)
