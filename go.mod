@@ -16,7 +16,7 @@ require (
 	github.com/go-chi/httprate v0.16.1
 	github.com/italypaleale/go-kit v1.9.0
 	github.com/jinzhu/copier v0.4.0
-	github.com/lestrrat-go/jwx/v4 v4.6.0
+	github.com/lestrrat-go/jwx/v4 v4.7.0
 	github.com/mattn/go-isatty v0.0.24
 	github.com/samber/slog-http v1.12.1
 	github.com/stretchr/testify v1.12.1
