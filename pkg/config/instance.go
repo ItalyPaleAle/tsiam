@@ -53,7 +53,7 @@ func GetDefaultConfig() *Config {
 		},
 		SigningKey: ConfigSigningKey{
 			Storage:   "file",
-			Algorithm: "ES256",
+			Algorithm: "RS256",
 		},
 		Dev: defaultDevConfig,
 	}

@@ -163,10 +163,10 @@ signingKey:
   ## signingKey.algorithm (string)
   ## Description:
   ##   Signing algorithm to use.
-  ##   Supported values: RS256, ES256, ES384, ES512, EdDSA.
-  ##   Changing this does not replace an existing key.
-  ## Default: "ES256"
-  #algorithm: "ES256"
+  ##   Supported values: RS256 (3072-bit RSA for new keys), ES256, ES384, ES512, EdDSA, ML-DSA-44, ML-DSA-65, ML-DSA-87.
+  ##   Existing keys continue to use their stored algorithm.
+  ## Default: "RS256"
+  #algorithm: "RS256"
 
   ## signingKey.curve (string)
   ## Description:

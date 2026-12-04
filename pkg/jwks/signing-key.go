@@ -4,6 +4,7 @@ import (
 	"crypto/ecdsa"
 	"crypto/ed25519"
 	"crypto/elliptic"
+	"crypto/mldsa"
 	"crypto/rand"
 	"crypto/rsa"
 	"encoding/base64"
@@ -16,7 +17,7 @@ import (
 )
 
 // RSA key size in bits
-const rsaKeySize = 2048
+const rsaKeySize = 3072
 
 // NewSigningKey creates a new signing key for the given algorithm
 func NewSigningKey(alg string, curve string) (jwk.Key, error) {
@@ -72,7 +73,7 @@ func ValidateSigningKey(key jwk.Key) error {
 
 	kty, crv, ok := keyTypeForAlgorithm(alg.String())
 	if !ok {
-		return fmt.Errorf("signing key algorithm '%s' is not supported: supported algorithms: RS256, ES256, ES384, ES512, EdDSA", alg.String())
+		return fmt.Errorf("signing key algorithm '%s' is not supported: supported algorithms: RS256, ES256, ES384, ES512, EdDSA, ML-DSA-44, ML-DSA-65, ML-DSA-87", alg.String())
 	}
 
 	if key.KeyType().String() != kty {
@@ -102,6 +103,14 @@ func ValidateSigningKey(key jwk.Key) error {
 		return fmt.Errorf("signing key has usage ('use') '%s', but it must be 'sig'", use)
 	}
 
+	// Verify that an ML-DSA key's public value matches the one derived from its seed
+	if key.KeyType() == jwa.AKP() {
+		_, err := jwk.Export[*mldsa.PrivateKey](key)
+		if err != nil {
+			return fmt.Errorf("invalid ML-DSA signing key: %w", err)
+		}
+	}
+
 	return nil
 }
 
@@ -127,6 +136,8 @@ func keyTypeForAlgorithm(alg string) (kty string, crv string, ok bool) {
 		return jwa.EC().String(), jwa.P521().String(), true
 	case "EdDSA":
 		return jwa.OKP().String(), jwa.Ed25519().String(), true
+	case "ML-DSA-44", "ML-DSA-65", "ML-DSA-87":
+		return jwa.AKP().String(), "", true
 	default:
 		return "", "", false
 	}
@@ -159,6 +170,7 @@ func genKid() (string, error) {
 }
 
 func genKey(alg string, curve string) (rawKey any, algorithm jwa.SignatureAlgorithm, err error) {
+	var params mldsa.Parameters
 	switch alg {
 	case "RS256":
 		algorithm = jwa.RS256()
@@ -204,7 +216,23 @@ func genKey(alg string, curve string) (rawKey any, algorithm jwa.SignatureAlgori
 		}
 		return edKey, algorithm, nil
 
+	case "ML-DSA-44":
+		params, algorithm = mldsa.MLDSA44(), jwa.MLDSA44()
+
+	case "ML-DSA-65":
+		params, algorithm = mldsa.MLDSA65(), jwa.MLDSA65()
+
+	case "ML-DSA-87":
+		params, algorithm = mldsa.MLDSA87(), jwa.MLDSA87()
+
 	default:
 		return nil, algorithm, fmt.Errorf("unsupported algorithm: %s", alg)
 	}
+
+	key, err := mldsa.GenerateKey(params)
+	if err != nil {
+		return nil, algorithm, fmt.Errorf("failed to generate ML-DSA key: %w", err)
+	}
+
+	return key, algorithm, nil
 }

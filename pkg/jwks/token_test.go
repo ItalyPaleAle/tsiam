@@ -3,8 +3,11 @@ package jwks
 import (
 	"crypto/ecdsa"
 	"crypto/elliptic"
+	"crypto/mldsa"
 	"crypto/rand"
 	"encoding/base64"
+	"encoding/json"
+	"strings"
 	"testing"
 	"time"
 
@@ -14,6 +17,83 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
+
+func TestMLDSATokenAndJWKS(t *testing.T) {
+	for _, tc := range []struct {
+		algorithm     string
+		params        mldsa.Parameters
+		publicSize    int
+		signatureSize int
+	}{
+		{"ML-DSA-44", mldsa.MLDSA44(), 1312, 2420},
+		{"ML-DSA-65", mldsa.MLDSA65(), 1952, 3309},
+		{"ML-DSA-87", mldsa.MLDSA87(), 2592, 4627},
+	} {
+		t.Run(tc.algorithm, func(t *testing.T) {
+			key, err := NewSigningKey(tc.algorithm, "")
+			require.NoError(t, err)
+
+			privateBytes, err := json.Marshal(key)
+			require.NoError(t, err)
+			var privateJWK map[string]string
+			err = json.Unmarshal(privateBytes, &privateJWK)
+			require.NoError(t, err)
+			encoding := base64.RawURLEncoding.Strict()
+			seed, err := encoding.DecodeString(privateJWK["priv"])
+			require.NoError(t, err)
+			require.Len(t, seed, 32)
+
+			key, err = jwk.ParseKey(privateBytes)
+			require.NoError(t, err)
+			err = ValidateSigningKey(key)
+			require.NoError(t, err)
+
+			data, err := GetPublicJWKSAsJSON(key)
+			require.NoError(t, err)
+			var published struct {
+				Keys []map[string]string `json:"keys"`
+			}
+			err = json.Unmarshal(data, &published)
+			require.NoError(t, err)
+			require.Len(t, published.Keys, 1)
+			public := published.Keys[0]
+			assert.Equal(t, "AKP", public["kty"])
+			assert.Equal(t, tc.algorithm, public["alg"])
+			assert.Equal(t, "sig", public["use"])
+			assert.NotContains(t, public, "priv")
+			publicBytes, err := encoding.DecodeString(public["pub"])
+			require.NoError(t, err)
+			require.Len(t, publicBytes, tc.publicSize)
+			publicKey, err := mldsa.NewPublicKey(tc.params, publicBytes)
+			require.NoError(t, err)
+
+			token, err := NewToken(key, TokenRequest{Subject: "workload", Lifetime: time.Minute})
+			require.NoError(t, err)
+			parts := strings.Split(token.Token, ".")
+			require.Len(t, parts, 3)
+			headerBytes, err := encoding.DecodeString(parts[0])
+			require.NoError(t, err)
+			var header map[string]string
+			err = json.Unmarshal(headerBytes, &header)
+			require.NoError(t, err)
+			assert.Equal(t, tc.algorithm, header["alg"])
+			assert.NotEmpty(t, header["kid"])
+			assert.Equal(t, public["kid"], header["kid"])
+			sig, err := encoding.DecodeString(parts[2])
+			require.NoError(t, err)
+			require.Len(t, sig, tc.signatureSize)
+			err = mldsa.Verify(publicKey, []byte(parts[0]+"."+parts[1]), sig, nil)
+			require.NoError(t, err)
+
+			// An inconsistent public value would publish a key that cannot verify tokens
+			publicBytes[0] ^= 1
+			err = key.Set(jwk.AKPPubKey, publicBytes)
+			require.NoError(t, err)
+			err = ValidateSigningKey(key)
+			require.ErrorContains(t, err, "does not match")
+		})
+	}
+}
 
 func TestNewToken(t *testing.T) {
 	// Generate a test signing key

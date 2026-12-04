@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"crypto/rsa"
 	"path/filepath"
 	"testing"
 
@@ -55,6 +56,10 @@ func TestLoadOrCreateKey(t *testing.T) {
 
 		key, err := loadOrCreateKey(t.Context(), ks)
 		require.NoError(t, err)
+		require.Equal(t, "RS256", jwks.KeyAlgorithm(key))
+		rsaKey, err := jwk.Export[*rsa.PrivateKey](key)
+		require.NoError(t, err)
+		assert.Equal(t, 3072, rsaKey.N.BitLen())
 
 		stored, err := ks.Load(t.Context())
 		require.NoError(t, err)
